@@ -365,7 +365,7 @@
               <div class="form-group" style="margin:0;"><label>NISN</label><input type="text" id="addNisn" class="form-control" required></div>
               <div class="form-group" style="margin:0;"><label>Nama Lengkap</label><input type="text" id="addNama" class="form-control" required></div>
               <div class="form-group" style="margin:0;"><label>L/P</label><select id="addLp" class="form-control"><option value="P">P</option><option value="L">L</option></select></div>
-              <div class="form-group" style="margin:0;"><label>Kelas</label><select id="addKelas" class="form-control"></select></div>
+              <div class="form-group" style="margin:0;"><label style="display:flex; justify-content:space-between; align-items:center;"><span>Kelas</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="switchTab('tabSekolah')"><i class="fa-solid fa-plus"></i> Tambah Kelas</button></label><select id="addKelas" class="form-control" required></select></div>
               <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Tambah Siswa</button>
             </form>
           </div>
@@ -425,6 +425,22 @@
               </div>
               <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Identitas</button>
             </form>
+          </div>
+          <div class="card" style="max-width:760px;">
+            <div class="card-header"><div class="card-title"><i class="fa-solid fa-door-open" style="color:var(--primary);"></i> Tambah &amp; Kelola Rombongan Belajar (Kelas)</div></div>
+            <form onsubmit="handleAddKelas(event)" class="form-grid" style="align-items:end; margin-bottom:16px;">
+              <div class="form-group" style="margin:0;"><label>Nama Kelas</label><input type="text" id="newKelasNama" class="form-control" required placeholder="Contoh: XII.G / XI.A"></div>
+              <div class="form-group" style="margin:0;"><label>Tingkat</label><select id="newKelasTingkat" class="form-control"><option value="10">10 (Fase E)</option><option value="11">11 (Fase F)</option><option value="12" selected>12 (Fase F)</option></select></div>
+              <div class="form-group" style="margin:0;"><label>Tahun Pelajaran</label><input type="text" id="newKelasTapel" class="form-control" value="2026/2027" required></div>
+              <div class="form-group" style="margin:0;"><label>Wali Kelas</label><input type="text" id="newKelasWali" class="form-control" placeholder="Opsional"></div>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Tambah Kelas</button>
+            </form>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>No</th><th>Nama Kelas</th><th>Tingkat / Fase</th><th>Tahun Pelajaran</th><th>Wali Kelas</th><th>Aksi</th></tr></thead>
+                <tbody id="kelasTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </main>
@@ -700,8 +716,27 @@
         return { success: true, message: 'Identitas sekolah diperbarui (Mode Demo).' };
       }
       if (action === 'saveKelas') {
-        Object.assign(DEMO_DB.kelas[0], arg1);
-        return { success: true, message: 'Identitas wali kelas diperbarui (Mode Demo).' };
+        const idx = DEMO_DB.kelas.findIndex(k => k.ClassID === arg1.ClassID || k.NamaKelas.toLowerCase() === String(arg1.NamaKelas || '').toLowerCase());
+        if (idx >= 0) {
+          Object.assign(DEMO_DB.kelas[idx], arg1);
+        } else {
+          DEMO_DB.kelas.push({
+            ClassID: 'CLS-' + Date.now(),
+            NamaKelas: arg1.NamaKelas,
+            Tingkat: Number(arg1.Tingkat || 12),
+            Fase: Number(arg1.Tingkat) === 10 ? 'E' : 'F',
+            TahunPelajaran: arg1.TahunPelajaran || '2026/2027',
+            NamaWaliKelas: arg1.NamaWaliKelas || '',
+            NIPWaliKelas: arg1.NIPWaliKelas || '',
+            TempatRapor: 'Wonosobo',
+            TanggalRapor: '18 Desember 2026'
+          });
+        }
+        return { success: true, message: 'Data kelas berhasil disimpan (Mode Demo).' };
+      }
+      if (action === 'deleteKelas') {
+        DEMO_DB.kelas = DEMO_DB.kelas.filter(k => k.ClassID !== args[1]);
+        return { success: true, message: 'Kelas berhasil dihapus (Mode Demo).' };
       }
       return { success: false, message: 'Aksi demo tidak ditemukan.' };
     }
@@ -771,7 +806,7 @@
       document.getElementById('inpMapel').innerHTML = mapelOpts;
       document.getElementById('legerMapelSelect').innerHTML = '<option value="ALL">-- Semua Mata Pelajaran (Semua Siswa) --</option>' + mapelOpts;
 
-      const kelasOpts = STATE.kelas.map(k => `<option value="${k.ClassID}">${k.NamaKelas}</option>`).join('');
+      const kelasOpts = STATE.kelas.length > 0 ? STATE.kelas.map(k => `<option value="${k.ClassID}">${k.NamaKelas}</option>`).join('') : '<option value="">-- Belum ada kelas (Tambah dulu) --</option>';
       document.getElementById('legerKelasSelect').innerHTML = '<option value="">Semua Kelas</option>' + kelasOpts;
       document.getElementById('addKelas').innerHTML = kelasOpts;
 
@@ -789,6 +824,7 @@
 
       renderSiswaTable();
       renderMapelTable();
+      renderKelasTable();
       renderRaporView();
       renderLegerView();
     }
@@ -1342,6 +1378,41 @@
       if (!confirm('Hapus siswa ini?')) return;
       const res = await callApi('deleteSiswa', [STATE.token, id]);
       showToast(res.message, 'success');
+      await refreshMaster();
+    }
+
+    function renderKelasTable() {
+      const tbody = document.getElementById('kelasTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = STATE.kelas.map((k, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><span class="badge badge-blue">${k.NamaKelas}</span></td>
+          <td>Kelas ${k.Tingkat || 12} (Fase ${k.Fase || 'F'})</td>
+          <td>${k.TahunPelajaran || '-'}</td>
+          <td>${k.NamaWaliKelas || '-'}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="handleDeleteKelas('${k.ClassID}')"><i class="fa-solid fa-trash"></i></button></td>
+        </tr>`).join('');
+    }
+
+    async function handleAddKelas(e) {
+      e.preventDefault();
+      const tingkat = Number(document.getElementById('newKelasTingkat').value || 12);
+      const res = await callApi('saveKelas', [STATE.token, {
+        NamaKelas: document.getElementById('newKelasNama').value.trim(),
+        Tingkat: tingkat,
+        Fase: tingkat === 10 ? 'E' : 'F',
+        TahunPelajaran: document.getElementById('newKelasTapel').value.trim(),
+        NamaWaliKelas: document.getElementById('newKelasWali').value.trim()
+      }]);
+      showToast(res.message, res.success ? 'success' : 'error');
+      if (res.success) { e.target.reset(); document.getElementById('newKelasTapel').value = '2026/2027'; await refreshMaster(); }
+    }
+
+    async function handleDeleteKelas(id) {
+      if (!confirm('Hapus kelas ini?')) return;
+      const res = await callApi('deleteKelas', [STATE.token, id]);
+      showToast(res.message, res.success ? 'success' : 'error');
       await refreshMaster();
     }
 
