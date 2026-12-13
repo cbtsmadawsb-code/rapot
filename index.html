@@ -143,28 +143,21 @@
         <i class="fa-solid fa-graduation-cap"></i>
       </div>
       <div class="login-title">E-RAPOR SMA KURIKULUM MERDEKA</div>
-      <div class="login-subtitle">Rapor Format Master &amp; Leger Nilai Semester 1–6 (Supabase)</div>
+      <div class="login-subtitle">Rapor Format Master &amp; Leger Nilai Semester 1–6</div>
 
       <form onsubmit="handleLogin(event)">
         <div class="form-group">
           <label>Username</label>
-          <input type="text" id="loginUser" class="form-control" value="admin" required>
+          <input type="text" id="loginUser" class="form-control" placeholder="Masukkan username" required>
         </div>
         <div class="form-group">
           <label>Password</label>
-          <input type="password" id="loginPass" class="form-control" value="admin123" required>
+          <input type="password" id="loginPass" class="form-control" placeholder="Masukkan password" required>
         </div>
-        <button type="submit" class="btn btn-primary btn-block" style="padding:11px; margin-bottom:10px;">
-          <i class="fa-solid fa-right-to-bracket"></i> Masuk dengan Supabase
+        <button type="submit" class="btn btn-primary btn-block" style="padding:11px; margin-top:6px;">
+          <i class="fa-solid fa-right-to-bracket"></i> Masuk
         </button>
       </form>
-
-      <button type="button" class="btn btn-outline btn-block" style="padding:10px; border-color:var(--primary); color:var(--primary);" onclick="enterDemoMode()">
-        <i class="fa-solid fa-play"></i> Masuk Mode Demo (Tanpa Setup Supabase)
-      </button>
-      <p style="margin-top:14px; font-size:11.5px; color:var(--text-muted);">
-        Default Supabase: <b>admin</b> / <b>admin123</b>. Klik <b>Mode Demo</b> untuk langsung mencoba seluruh fitur rapor &amp; leger semester 1–6.
-      </p>
     </div>
   </div>
 
@@ -200,7 +193,7 @@
           <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="fa-solid fa-bars"></i></button>
           <strong style="color:var(--primary-dark);">E-Rapor SMA &amp; Leger Semester 1–6</strong>
         </div>
-        <span id="modeBadge" class="badge badge-yellow">Mode Demo</span>
+        <span id="modeBadge" class="badge badge-green">Online</span>
       </header>
 
       <main class="content-container">
@@ -412,8 +405,8 @@
   <script>
     /* ================= KONFIGURASI SUPABASE (OPSIONAL — ADA MODE DEMO) ================= */
     const SUPABASE_CONFIG = {
-      URL: 'https://vmhrhtjrsrpfmdplcgpa.supabase.co',
-      ANON_KEY: 'sb_publishable_VS5M-IHg2Tx8NLHmGiDxGQ_W4EGB1fH'
+      URL: 'GANTI_URL_PROJECT',
+      ANON_KEY: 'GANTI_API_PUBLISH_KEY'
     };
 
     let _sb = null;
@@ -674,8 +667,7 @@
     async function handleLogin(e) {
       e.preventDefault();
       if (!isSupabaseReady()) {
-        showToast('Konfigurasi Supabase belum diisi di index.html. Masuk ke Mode Demo...', 'warning');
-        enterDemoMode();
+        showToast('Konfigurasi URL & ANON_KEY belum diisi di index.html.', 'error');
         return;
       }
       try {
@@ -688,7 +680,7 @@
         if (!data.success) { showToast(data.message, 'error'); return; }
         STATE.token = data.session.token;
         localStorage.setItem('RAPOR_TOKEN', STATE.token);
-        document.getElementById('modeBadge').textContent = 'Terhubung Supabase';
+        document.getElementById('modeBadge').textContent = 'Online';
         document.getElementById('modeBadge').className = 'badge badge-green';
         openApp();
       } catch (err) {
