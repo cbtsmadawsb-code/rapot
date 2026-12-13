@@ -180,6 +180,7 @@
         <button class="nav-btn" data-tab="tabInputNilai" onclick="switchTab('tabInputNilai')"><i class="fa-solid fa-pen-to-square"></i> Input Nilai &amp; Narasi</button>
         <button class="nav-btn" data-tab="tabNonAkademik" onclick="switchTab('tabNonAkademik')"><i class="fa-solid fa-award"></i> Kokurikuler, Ekstra &amp; Absen</button>
         <button class="nav-btn" data-tab="tabSiswa" onclick="switchTab('tabSiswa')"><i class="fa-solid fa-user-graduate"></i> Data Siswa</button>
+        <button class="nav-btn" data-tab="tabMapel" onclick="switchTab('tabMapel')"><i class="fa-solid fa-book"></i> Mata Pelajaran</button>
         <button class="nav-btn" data-tab="tabSekolah" onclick="switchTab('tabSekolah')"><i class="fa-solid fa-gear"></i> Identitas Sekolah &amp; Kelas</button>
       </nav>
       <div class="sidebar-footer">
@@ -296,7 +297,7 @@
                     <option value="5">Semester 5</option><option value="6">Semester 6</option>
                   </select>
                 </div>
-                <div class="form-group"><label>Mata Pelajaran</label><select id="inpMapel" class="form-control" required></select></div>
+                <div class="form-group"><label style="display:flex; justify-content:space-between; align-items:center;"><span>Mata Pelajaran</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="switchTab('tabMapel')"><i class="fa-solid fa-plus"></i> Tambah Mapel</button></label><select id="inpMapel" class="form-control" required></select></div>
                 <div class="form-group"><label>Nilai Akhir (0–100)</label><input type="number" id="inpNilai" class="form-control" min="0" max="100" required placeholder="Contoh: 92"></div>
               </div>
               <div class="form-group"><label>Capaian Kompetensi Tertinggi</label><textarea id="inpNarasiMax" class="form-control" rows="2" placeholder="Menunjukkan kemampuan yang sangat baik dalam..."></textarea></div>
@@ -374,6 +375,34 @@
               <table class="data-table">
                 <thead><tr><th>No</th><th>NIS</th><th>NISN</th><th>Nama Peserta Didik</th><th>L/P</th><th>Kelas</th><th>Aksi</th></tr></thead>
                 <tbody id="siswaTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB MATA PELAJARAN -->
+        <section id="tabMapel" class="app-tab hidden">
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fa-solid fa-book-medical" style="color:var(--primary);"></i> Tambah Mata Pelajaran</div></div>
+            <form onsubmit="handleAddMapel(event)" class="form-grid" style="align-items:end;">
+              <div class="form-group" style="margin:0;"><label>Kode Mapel</label><input type="text" id="addKodeMapel" class="form-control" required placeholder="Contoh: SOS"></div>
+              <div class="form-group" style="margin:0;"><label>Nama Mata Pelajaran</label><input type="text" id="addNamaMapel" class="form-control" required placeholder="Contoh: Sosiologi"></div>
+              <div class="form-group" style="margin:0;"><label>Kelompok</label>
+                <select id="addKelompokMapel" class="form-control">
+                  <option value="A. Kelompok Mata Pelajaran Umum">A. Kelompok Mata Pelajaran Umum</option>
+                  <option value="B. Kelompok Mata Pelajaran Pilihan">B. Kelompok Mata Pelajaran Pilihan</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;"><label>Urutan</label><input type="number" id="addUrutanMapel" class="form-control" min="1" value="1" required></div>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Tambah Mapel</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fa-solid fa-list"></i> Daftar Mata Pelajaran Aktif</div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>No</th><th>Kode</th><th>Nama Mata Pelajaran</th><th>Kelompok</th><th>Urutan</th><th>Aksi</th></tr></thead>
+                <tbody id="mapelTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -635,6 +664,28 @@
         });
         return { success: true, importedCount: cnt, message: `Berhasil mengimpor ${cnt} data siswa (Mode Demo).` };
       }
+      if (action === 'saveMapel') {
+        const kode = String(arg1.KodeMapel || '').trim().toUpperCase();
+        const exist = DEMO_DB.mata_pelajaran.find(m => m.KodeMapel.toUpperCase() === kode);
+        if (exist) {
+          exist.NamaMapel = arg1.NamaMapel;
+          exist.Kelompok = arg1.Kelompok;
+          exist.Urutan = Number(arg1.Urutan || 1);
+        } else {
+          DEMO_DB.mata_pelajaran.push({
+            MapelID: 'MP-' + Date.now(),
+            KodeMapel: kode,
+            NamaMapel: arg1.NamaMapel,
+            Kelompok: arg1.Kelompok,
+            Urutan: Number(arg1.Urutan || 1)
+          });
+        }
+        return { success: true, message: 'Mata pelajaran berhasil ditambahkan (Mode Demo).' };
+      }
+      if (action === 'deleteMapel') {
+        DEMO_DB.mata_pelajaran = DEMO_DB.mata_pelajaran.filter(m => m.MapelID !== args[1]);
+        return { success: true, message: 'Mata pelajaran dihapus (Mode Demo).' };
+      }
       if (action === 'saveSiswa') {
         const kl = DEMO_DB.kelas.find(k => k.ClassID === arg1.ClassID);
         DEMO_DB.siswa.push({ StudentID: 'STD-' + Date.now(), NIS: arg1.NIS, NISN: arg1.NISN, NamaLengkap: arg1.NamaLengkap, ClassID: arg1.ClassID, NamaKelas: kl ? kl.NamaKelas : '-', JenisKelamin: arg1.JenisKelamin });
@@ -737,6 +788,7 @@
       }
 
       renderSiswaTable();
+      renderMapelTable();
       renderRaporView();
       renderLegerView();
     }
@@ -1150,6 +1202,41 @@
         ekstra: [{ urutan: 1, nama: document.getElementById('nonEk1Nama').value.trim() || '-', predikat: document.getElementById('nonEk1Pred').value.trim() || '-', keterangan: document.getElementById('nonEk1Ket').value.trim() || '-' }]
       }]);
       showToast(res.message, res.success ? 'success' : 'error');
+    }
+
+    function renderMapelTable() {
+      const tbody = document.getElementById('mapelTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = STATE.mata_pelajaran.map((m, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><span class="badge badge-blue">${m.KodeMapel}</span></td>
+          <td><strong>${m.NamaMapel}</strong></td>
+          <td>${m.Kelompok}</td>
+          <td style="text-align:center;">${m.Urutan}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="handleDeleteMapel('${m.MapelID}')"><i class="fa-solid fa-trash"></i></button></td>
+        </tr>`).join('');
+      const inpUrutan = document.getElementById('addUrutanMapel');
+      if (inpUrutan) inpUrutan.value = STATE.mata_pelajaran.length + 1;
+    }
+
+    async function handleAddMapel(e) {
+      e.preventDefault();
+      const res = await callApi('saveMapel', [STATE.token, {
+        KodeMapel: document.getElementById('addKodeMapel').value.trim().toUpperCase(),
+        NamaMapel: document.getElementById('addNamaMapel').value.trim(),
+        Kelompok: document.getElementById('addKelompokMapel').value,
+        Urutan: Number(document.getElementById('addUrutanMapel').value || 1)
+      }]);
+      showToast(res.message, res.success ? 'success' : 'error');
+      if (res.success) { e.target.reset(); await refreshMaster(); }
+    }
+
+    async function handleDeleteMapel(id) {
+      if (!confirm('Hapus mata pelajaran ini?')) return;
+      const res = await callApi('deleteMapel', [STATE.token, id]);
+      showToast(res.message, res.success ? 'success' : 'error');
+      await refreshMaster();
     }
 
     function renderSiswaTable() {
